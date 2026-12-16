@@ -30,3 +30,29 @@ When reporting a bug, include your mod version, headset, VR connection, the devi
 This is an independent fan project. The original game, artwork and soundtrack belong to their respective owners.
 
 [Support Candlelight on Ko-fi](https://ko-fi.com/crovercandlelight)
+
+
+## From mouse and keyboard to VR
+
+| In the shop | With motion controllers |
+| --- | --- |
+| Aim before clicking | Half-pull a trigger to see that hand’s ray. Pull farther to interact. |
+| Move around the counter | Use the left stick for small adjustments within the shop. |
+| Sit or stand | Click the left stick in shop mode. Click the right stick to recenter in the seat. |
+| Switch tool hands | Point at the tool icon with the hand you want to use and tap its trigger. |
+| Work on both sides | Hold and rotate the part with one grip while using a tool with the other hand. |
+| Arrange small pieces | Hold a loose piece and nudge the right stick for smooth placement. |
+| Look straight down | Click the right stick during repair for a bird’s-eye view of the mat and cleaner. Click again to return. |
+| Reset the repair piece | Click the left stick during repair to restore its inspection position and angle. |
+| Get a hint or go back | Tap X for a mat hint. Hold B to back out through repair screens. |
+
+**Quest 2 testing wanted.** Steam Link supports Quest 2 on PC. We still need headset confirmation for both hands, trigger travel, stick clicks and tool selection. Standalone Quest play is outside this project.
+
+## Preview patch notes · 0.1.7.87
+
+These changes are in testing ahead of the first public release.
+
+- The aiming ray now appears over repair components so you can line up a small screw before pulling the trigger. Aim stays under your control.
+- The pause guide now hides its Confirm label when you close the menu. We also extended the street artwork along the right window edge.
+- The launcher includes ghost hand opacity, ray width and repair tilt settings. **Remove VR mod** backs up the mod and disables the game’s Doorstop loader, including other mods that use it. Launch through Steam for flat play.
+- **Paint can temporarily block your entire view.** Pointing the sprayer back at your face coats the view in your selected color. Release the trigger and wait for it to clear before moving.
