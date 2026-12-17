@@ -1,6 +1,8 @@
 # ReStory VR
 
-[Review the code and verify your download](./source/README.md) for **v0.1.7.87**. The guide covers the guided installer, VR plugin and controller helper. The older installer is outside this review.
+**[Download the 0.1.7.89 playtest](https://github.com/crovercandlelight/ReStoryVR/releases/tag/v0.1.7.89)** for ReStory 1.0.046. This hotfix restores VR tool pickup after the game update.
+
+[Download the matching source and verification scripts](https://github.com/crovercandlelight/ReStoryVR/releases/download/v0.1.7.89/ReStoryVR-0.1.7.89-Source.zip) to review the guided installer, VR plugin and controller helper. The [source folder](./source/README.md) on this branch covers 0.1.7.87.
 
 Candlelight’s original code and scripts use [GPL-3.0-only](./LICENSE). The game, artwork and third-party software retain their own terms.
 
@@ -10,7 +12,7 @@ Pick up a phone, turn it over in your hands and find the last screw. Lay out the
 
 ## Before you play
 
-[Download the free 0.1.7.87 playtest and read the setup guide](https://github.com/crovercandlelight/ReStoryVR/releases/tag/v0.1.7.87). Choose **ReStoryVR-0.1.7.87-Guided.zip**. Back up your saves first.
+Back up your saves and close the game. Extract [ReStoryVR-0.1.7.89-Guided.zip](https://github.com/crovercandlelight/ReStoryVR/releases/download/v0.1.7.89/ReStoryVR-0.1.7.89-Guided.zip) and follow README.txt. If you already use the mod, run ReStoryVR.exe from the new ZIP, click **Install & save**, then launch through Rai Pal.
 
 You’ll need your own copy of the game and a PC VR headset with motion controllers. Our test setup uses a PICO 4 with SteamVR and Steam Link. Other headsets are unverified.
 
