@@ -1,5 +1,9 @@
 # ReStory VR
 
+[Review the code and verify your download](./source/README.md) for **v0.1.7.87**. The guide covers the guided installer, VR plugin and controller helper. The older installer is outside this review.
+
+Candlelight’s original code and scripts use [GPL-3.0-only](./LICENSE). The game, artwork and third-party software retain their own terms.
+
 **An unofficial PC VR mod for [ReStory: Chill Electronics Repairs](https://store.steampowered.com/app/3812600/) by Candlelight**
 
 Pick up a phone, turn it over in your hands and find the last screw. Lay out the parts on the mat, brush away the dust and solder the board. When the customer comes back, hand over the repair and collect your pay.
