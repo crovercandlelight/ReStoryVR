@@ -6,7 +6,9 @@ Pick up a phone, turn it over in your hands and find the last screw. Lay out the
 
 ## Before you play
 
-The mod is in testing. No public download is available yet. You’ll need your own copy of the game and a PC VR headset with motion controllers. Our test setup uses a PICO 4 with SteamVR and Steam Link. Other headsets are unverified.
+[Download the free 0.1.7.87 playtest and read the setup guide](https://github.com/crovercandlelight/ReStoryVR/releases/tag/v0.1.7.87). Choose **ReStoryVR-0.1.7.87-Guided.zip**. Back up your saves first.
+
+You’ll need your own copy of the game and a PC VR headset with motion controllers. Our test setup uses a PICO 4 with SteamVR and Steam Link. Other headsets are unverified.
 
 ## At the workbench
 
@@ -20,16 +22,16 @@ The mod is in testing. No public download is available yet. You’ll need your o
 
 ## Help us test
 
-When reporting a bug, include your mod version, headset, VR connection, the device you were repairing and which hand held the tool. Tell us what you expected and what happened. A short clip showing the moment before the problem helps us reproduce it.
+[Share your headset results](https://github.com/crovercandlelight/ReStoryVR/issues), including successful tests. Remove personal details from logs and clips. When reporting a bug, include your mod version, headset, VR connection, the device you were repairing and which hand held the tool. Tell us what you expected and what happened. A short clip showing the moment before the problem helps us reproduce it.
 
 ## Credits
 
 - **Candlelight** · VR mod development
 - **Crover** · Gameplay, testing and community
 
-This is an independent fan project. The original game, artwork and soundtrack belong to their respective owners.
+Mandragora developed ReStory and tinyBuild published it. This independent fan project has no official affiliation with either company. Please direct mod questions to Candlelight. The original game, artwork and soundtrack belong to their respective owners.
 
-[Support Candlelight on Ko-fi](https://ko-fi.com/crovercandlelight)
+Donations are optional and unlock no features or early access. [Support Candlelight on Ko-fi](https://ko-fi.com/crovercandlelight)
 
 
 ## From mouse and keyboard to VR
@@ -50,7 +52,7 @@ This is an independent fan project. The original game, artwork and soundtrack be
 
 ## Preview patch notes · 0.1.7.87
 
-These changes are in testing ahead of the first public release.
+These changes are available in the public playtest.
 
 - The aiming ray now appears over repair components so you can line up a small screw before pulling the trigger. Aim stays under your control.
 - The pause guide now hides its Confirm label when you close the menu. We also extended the street artwork along the right window edge.
