@@ -1,66 +1,39 @@
 # ReStory VR
 
-**[Download the 0.1.7.89 playtest](https://github.com/crovercandlelight/ReStoryVR/releases/tag/v0.1.7.89)** for ReStory 1.0.046. This hotfix restores VR tool pickup after the game update.
+A free, unofficial PC VR mod by Candlelight for [ReStory: Chill Electronics Repairs](https://store.steampowered.com/app/3812600/). Take a phone apart, clean the contacts and solder the board with motion controllers.
 
-[Download the matching source and verification scripts](https://github.com/crovercandlelight/ReStoryVR/releases/download/v0.1.7.89/ReStoryVR-0.1.7.89-Source.zip) to review the guided installer, VR plugin and controller helper. The [source folder](./source/README.md) on this branch covers 0.1.7.87.
+**[Download the latest release](https://github.com/crovercandlelight/ReStoryVR/releases/latest)** and choose the **Guided.zip** asset. The installer includes the mod and fetches the required loaders. You can leave the source and update files on GitHub.
 
-Candlelight’s original code and scripts use [GPL-3.0-only](./LICENSE). The game, artwork and third-party software retain their own terms.
+## Install or update
 
-**An unofficial PC VR mod for [ReStory: Chill Electronics Repairs](https://store.steampowered.com/app/3812600/) by Candlelight**
+You'll need the Steam game, Windows x64, SteamVR in the default Steam folder, a PC VR headset with motion controllers and internet access to GitHub. Our test setup is a PICO 4 with Steam Link. Other headsets are unverified.
 
-Pick up a phone, turn it over in your hands and find the last screw. Lay out the parts on the mat, brush away the dust and solder the board. When the customer comes back, hand over the repair and collect your pay.
+1. Close ReStory. Extract the Guided ZIP into a separate folder.
+2. Open **ReStoryVR-Setup.exe** and check the game folder.
+3. Click **Install / Update VR**. A clean installation downloads and checks [BepInEx](https://github.com/BepInEx/BepInEx) and [UUVR](https://github.com/Raicuparta/uuvr).
+4. Start SteamVR, then click **Play VR**.
 
-## Before you play
-
-Back up your saves and close the game. Extract [ReStoryVR-0.1.7.89-Guided.zip](https://github.com/crovercandlelight/ReStoryVR/releases/download/v0.1.7.89/ReStoryVR-0.1.7.89-Guided.zip) and follow README.txt. If you already use the mod, run ReStoryVR.exe from the new ZIP, click **Install & save**, then launch through Rai Pal.
-
-You’ll need your own copy of the game and a PC VR headset with motion controllers. Our test setup uses a PICO 4 with SteamVR and Steam Link. Other headsets are unverified.
+To return to flat play, close the game and click **Uninstall VR** in setup. Standalone removal keeps a disabled backup in the game folder and leaves your saves alone. Back up your saves before modding as a precaution. If setup detects a supported Rai Pal profile, keep using Rai Pal to launch and manage it. Avoid mixing loaders.
 
 ## At the workbench
 
-| What you want to do | Control |
+| Action | Control |
 | --- | --- |
-| Carry an item to the mat or counter | Hold grip |
-| Start a repair or use a tool | Trigger |
-| Rotate the main device | Right stick with no loose part held |
-| Fine-tune a loose part’s position | Right stick while holding the part |
-| Scroll the item checklist | Point at the board and move the left stick |
+| Aim or use a tool | Half-pull the trigger to aim, then pull fully to use |
+| Pick a tool | Select its icon with the hand you want to use |
+| Move and rotate a part | Hold grip and turn your wrist. The other hand can keep working |
+| Rotate the device or fine-tune placement | Move the right stick with empty hands or while holding a part |
+| Look down over the mat | Click the right stick during repairs |
+| Scroll the checklist | Point at the board and move the left stick |
+| Slide the automatic cleaner or toggle power | Press A on its body or power button |
+| Transfer a part to or from the cleaner | Grip or trigger |
 
-## Help us test
+Spraying paint at your face can temporarily cover your view. Release the trigger and wait for it to clear before moving.
 
-[Share your headset results](https://github.com/crovercandlelight/ReStoryVR/issues), including successful tests. Remove personal details from logs and clips. When reporting a bug, include your mod version, headset, VR connection, the device you were repairing and which hand held the tool. Tell us what you expected and what happened. A short clip showing the moment before the problem helps us reproduce it.
+## Source and feedback
 
-## Credits
+For the exact code behind a build, download the matching **Source.zip** and **ReStoryVR.update** from [Releases](https://github.com/crovercandlelight/ReStoryVR/releases). Follow the README inside the source archive to rebuild and compare the installer, plugin and controller helper. The repository's automatic source archives may contain older code.
 
-- **Candlelight** · VR mod development
-- **Crover** · Gameplay, testing and community
+[Report an issue](https://github.com/crovercandlelight/ReStoryVR/issues) with your mod version, game version, headset, connection and steps to reproduce it. [Support Candlelight on Ko-fi](https://ko-fi.com/crovercandlelight).
 
-Mandragora developed ReStory and tinyBuild published it. This independent fan project has no official affiliation with either company. Please direct mod questions to Candlelight. The original game, artwork and soundtrack belong to their respective owners.
-
-Donations are optional and unlock no features or early access. [Support Candlelight on Ko-fi](https://ko-fi.com/crovercandlelight)
-
-
-## From mouse and keyboard to VR
-
-| In the shop | With motion controllers |
-| --- | --- |
-| Aim before clicking | Half-pull a trigger to see that hand’s ray. Pull farther to interact. |
-| Move around the counter | Use the left stick for small adjustments within the shop. |
-| Sit or stand | Click the left stick in shop mode. Click the right stick to recenter in the seat. |
-| Switch tool hands | Point at the tool icon with the hand you want to use and tap its trigger. |
-| Work on both sides | Hold and rotate the part with one grip while using a tool with the other hand. |
-| Arrange small pieces | Hold a loose piece and nudge the right stick for smooth placement. |
-| Look straight down | Click the right stick during repair for a bird’s-eye view of the mat and cleaner. Click again to return. |
-| Reset the repair piece | Click the left stick during repair to restore its inspection position and angle. |
-| Get a hint or go back | Tap X for a mat hint. Hold B to back out through repair screens. |
-
-**Quest 2 testing wanted.** Steam Link supports Quest 2 on PC. We still need headset confirmation for both hands, trigger travel, stick clicks and tool selection. Standalone Quest play is outside this project.
-
-## Preview patch notes · 0.1.7.87
-
-These changes are available in the public playtest.
-
-- The aiming ray now appears over repair components so you can line up a small screw before pulling the trigger. Aim stays under your control.
-- The pause guide now hides its Confirm label when you close the menu. We also extended the street artwork along the right window edge.
-- The launcher includes ghost hand opacity, ray width and repair tilt settings. **Remove VR mod** backs up the mod and disables the game’s Doorstop loader, including other mods that use it. Launch through Steam for flat play.
-- **Paint can temporarily block your entire view.** Pointing the sprayer back at your face coats the view in your selected color. Release the trigger and wait for it to clear before moving.
+Candlelight's original code and scripts use [GPL-3.0-only](./LICENSE). The game, artwork and third-party software retain their own terms.
