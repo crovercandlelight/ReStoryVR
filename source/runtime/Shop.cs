@@ -97,7 +97,7 @@ public sealed partial class Calibration {
   var lr=lines[i];
   if(!lr){
    var obj=new GameObject(i==0?"ReStory left ray":"ReStory right ray");
-   lr=lines[i]=obj.AddComponent<LineRenderer>();lr.useWorldSpace=true;lr.positionCount=2;
+   lr=lines[i]=obj.AddComponent<LineRenderer>();lr.useWorldSpace=true;lr.positionCount=2;lr.numCapVertices=8;
    lr.sharedMaterial=rayMat;lr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;lr.receiveShadows=false;
   }
   var ray=rays[i];if(HasTarget(ray,i))hoverAt[i]=Time.frameCount;lr.enabled=hands[i].pressed||hands[i].aimOnly||fastener[i];
@@ -211,6 +211,7 @@ public sealed partial class Calibration {
   cash=false;HideZone();initial=null;
  }
 }
+
 
 
 

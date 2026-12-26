@@ -4,11 +4,29 @@ using UnityEngine;
 public sealed partial class Calibration {
  object intro,hints;
  Component dispatcher;
- bool mainScreen,paused,oldB,oldY,startup=true;
+ bool menuActive,paused,oldB,oldY,startup=true;
+ Behaviour creditPanel;
+ bool InCredits=>creditPanel&&creditPanel.isActiveAndEnabled;
+ bool mainScreen{get=>menuActive||creditScene||InCredits;set=>menuActive=value;}
+ static void CreditsStart(object __instance){if(self)self.creditPanel=__instance as Behaviour;}
+ static void CreditsEnd(object __instance){if(self&&ReferenceEquals(self.creditPanel,__instance)){self.ReleaseCredits();self.creditPanel=null;}}
  Camera darkCam;
  CameraClearFlags oldFlags;
  Color oldColor;
+ static bool StationPermission(){
+   var s=self;
+   return !s||!s.ready||!s.UseHands||s.mouseOnly||s.hands[1].primary;
+ }
+ bool creditScene;
+ static void EnterCredit(){if(self){self.creditScene=true;self.Logger.LogInfo("Credits camera enabled");}}
+ static void ExitCredit(){if(self){self.ReleaseCredits();self.creditScene=false;self.creditPanel=null;}}
  void InstallActions(){
+  const string scene="Restory.Infrastructure.StateMachine.GameCreditsState";
+  Hook(scene,"Enter","EnterCredit",true);Hook(scene,"Exit","ExitCredit");
+  Hook("Restory.Gameplay.Equipment.InventoryBox","ResolveTriggerClick","StationPermission",true);
+  Hook("Restory.Gameplay.Equipment.DevicePaintingTools.PaintingToolModeActivator","ResolveTriggerClick","StationPermission",true);
+  const string credits="Restory.Credits.UI.Presenters.GUI_CreditsWindow";
+  Hook(credits,"Run","CreditsStart");Hook(credits,"OnDisable","CreditsEnd");
   const string logo="Restory.UserInterface.GUI_LogosIntroSequence", help="Restory.Gameplay.Disassemble.Tooltips.DisassembleTooltipService";
   Hook(logo,"StartSequence","IntroStart");
   Hook(logo,"OnDisable","IntroEnd");
@@ -54,6 +72,10 @@ public sealed partial class Calibration {
   }
   if(stickerDrag!=null||!UseHands||heldByVr||(!b&&!y))return;
   if(open){if(b)Close(false);return;}
+  if(InCredits){
+   if(b)AccessTools.Method(creditPanel.GetType(),"ExecuteExit").Invoke(creditPanel,null);
+   return;
+  }
   if(b&&intro!=null){
    AccessTools.Method(intro.GetType(),"SkipWholeSequence").Invoke(intro,null);
    Logger.LogInfo("B skip logos");return;
@@ -72,6 +94,7 @@ public sealed partial class Calibration {
    InvokeButton(AccessTools.Method(hints.GetType(),"ResolveGetTooltipButtonPressed"),hints);
  }
 }
+
 
 
 

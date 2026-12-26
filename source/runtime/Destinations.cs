@@ -68,6 +68,7 @@ public sealed partial class Calibration {
   return NearRay(holder?holder.position:spare.transform.position,.10f);
  }
  bool ClickSpareBox(){
+  if(cursorHand!=1||!hands[1].primary)return false;
   if(!OverSpare())return false;
   var trigger=Field(spare,"clickableTrigger") as Behaviour;
   if(!trigger||!trigger.isActiveAndEnabled)return false;

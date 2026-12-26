@@ -25,11 +25,47 @@ public sealed partial class Calibration {
   UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering-=StartupClear;
  }
  void StartupClear(UnityEngine.Rendering.ScriptableRenderContext context,Camera cam){
+  if(creditScene||InCredits){
+   if(cam&&!covered&&cam.cameraType==CameraType.Game&&!cam.targetTexture){
+    covered=cam;oldMask=cam.cullingMask;bootFlags=cam.clearFlags;bootColor=cam.backgroundColor;
+    cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=Color.black;cam.cullingMask|=1;
+    if(creditScroll)cam.cullingMask|=1<<creditScroll.gameObject.layer;
+   }
+   return;
+  }
+  if(startup&&Time.realtimeSinceStartup<bootLimit+12f&&cam&&!covered&&cam.cameraType==CameraType.Game&&!cam.targetTexture){
+   covered=cam;oldMask=cam.cullingMask;bootFlags=cam.clearFlags;bootColor=cam.backgroundColor;
+   cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=Color.black;
+   if(!bootDone||cam.name.Contains("LoadingScreen"))cam.cullingMask=0;
+   return;
+  }
+  if(cam&&!covered&&cam.cameraType==CameraType.Game&&Time.realtimeSinceStartup<bootLimit+18f&&cam.clearFlags==CameraClearFlags.SolidColor){
+   var tint=cam.backgroundColor;
+   if(tint.r>.65f&&tint.g>.45f&&tint.b<.27f){
+    covered=cam;oldMask=cam.cullingMask;bootFlags=cam.clearFlags;bootColor=tint;cam.backgroundColor=Color.black;
+    if(startup&&!bootDone&&cam.stereoEnabled&&!cam.targetTexture)cam.cullingMask=0;
+    return;
+   }
+  }
   if(!startup||bootDone||Time.realtimeSinceStartup>bootLimit){
    if(!cam||cam.cameraType!=CameraType.Game||!cam.name.Contains("LoadingScreen"))return;
    if(!covered){covered=cam;oldMask=cam.cullingMask;bootFlags=cam.clearFlags;bootColor=cam.backgroundColor;
     cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=Color.black;
     if(cam.stereoEnabled&&!cam.targetTexture)cam.cullingMask=0;}
+   return;
+  }
+  if(creditScene||InCredits){
+   if(cam&&!covered&&cam.cameraType==CameraType.Game&&!cam.targetTexture){
+    covered=cam;oldMask=cam.cullingMask;bootFlags=cam.clearFlags;bootColor=cam.backgroundColor;
+    cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=Color.black;cam.cullingMask|=1;
+    if(creditScroll)cam.cullingMask|=1<<creditScroll.gameObject.layer;
+   }
+   return;
+  }
+  if(startup&&Time.realtimeSinceStartup<bootLimit+12f&&cam&&!covered&&cam.cameraType==CameraType.Game&&!cam.targetTexture){
+   covered=cam;oldMask=cam.cullingMask;bootFlags=cam.clearFlags;bootColor=cam.backgroundColor;
+   cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=Color.black;
+   if(!bootDone||cam.name.Contains("LoadingScreen"))cam.cullingMask=0;
    return;
   }
   if(cam&&!covered&&cam.cameraType==CameraType.Game&&cam.stereoEnabled&&!cam.targetTexture){
@@ -38,7 +74,7 @@ public sealed partial class Calibration {
   }
   if(!cam||cam.clearFlags!=CameraClearFlags.SolidColor)return;
   var c=cam.backgroundColor;
-  if(c.r>.65f&&c.g>.45f&&c.b<.27f){cam.backgroundColor=new Color(0,0,0,c.a);Logger.LogInfo("Startup black "+cam.name);}
+  if(!covered&&c.r>.65f&&c.g>.45f&&c.b<.27f){cam.backgroundColor=new Color(0,0,0,c.a);Logger.LogInfo("Startup black "+cam.name);}
  }
  Behaviour bill;
  RectTransform paper;
@@ -104,7 +140,7 @@ public sealed partial class Calibration {
   float y=Mathf.Abs(l.stick.y)>.25f?l.stick.y:r.stick.y;
   if(Mathf.Abs(y)<.25f)return;
   if(pcOpen&&!paused&&(downHand>=0||obj&&obj.name=="Blocker"&&!pcDrop))return;
-  var sc=pcOpen&&!paused&&pcDrop?pcDrop:obj?obj.GetComponentInParent<ScrollRect>():null;
+  var sc=pcDrop?pcDrop:obj?obj.GetComponentInParent<ScrollRect>():null;
   if(!sc)foreach(var hit in results){
    if(!hit.gameObject)continue;
    sc=hit.gameObject.GetComponentInParent<ScrollRect>();if(sc)break;
@@ -157,6 +193,8 @@ public sealed partial class Calibration {
   quad.position=anchorPos-anchorRot*new Vector3((center.x-.5f)*Mathf.Abs(dim.x),(center.y-.5f)*Mathf.Abs(dim.y),0)*k;
  }
 }
+
+
 
 
 

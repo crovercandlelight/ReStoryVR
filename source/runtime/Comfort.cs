@@ -121,7 +121,19 @@ public sealed partial class Calibration {
  }
  readonly Vector3[] replyCorners=new Vector3[4];
  bool replyFailed;
+ // Apply after targeting, including rays requested by sockets and tray previews.
+ // Keep both raycasts live for placement and tool use in the other hand.
+ void SyncPartRays(){
+  for(int i=0;i<lines.Length;i++){
+   var line=lines[i];if(!line)continue;
+   bool carryingPart=ownedPart&&heldByVr&&i==cursorHand;
+   bool turning=bench&&gripOwner==i&&hands[i].pose&&hands[i].grip;
+   line.forceRenderingOff=ready&&UseHands&&!mouseOnly&&!paused&&!open&&!pcOpen&&!mainScreen&&!inventoryOpen&&!paintMenu&&!dayPage&&!dialogue&&(carryingPart||turning);
+  }
+ }
  void LateUpdate(){
+  SyncPartRays();
+  
   if(!matFault)try{ShowMatLabels();}catch(Exception e){matFault=true;ClearMatLabels();Logger.LogWarning("Mat labels "+e.Message);}
   if(!ready||replyFailed)return;
   try{
@@ -158,6 +170,9 @@ public sealed partial class Calibration {
   }catch(Exception ex){RestoreReplies();replyFailed=true;Logger.LogWarning("VR dialogue layout "+ex);}
  }
 }
+
+
+
 
 
 

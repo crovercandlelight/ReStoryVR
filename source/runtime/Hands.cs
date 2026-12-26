@@ -15,20 +15,21 @@ public sealed partial class Calibration {
   public Transform root;
   public float curl=.5f,precision,can;
   public Mesh mesh;
+  public readonly Vector3[] path=new Vector3[13];
   public float lastCurl=-1,lastPrecision,lastCan;
   public bool lastPressed;
   public Vector3[] verts=new Vector3[16*(10+5*15)];
   public Color[] light=new Color[16*(10+5*15)];
   public List<int> indices=new List<int>();
   public int offset;
-  public void Ring(Vector3 center,Quaternion rot,float rx,float ry,bool first=false){
+  public void Ring(Vector3 center,Quaternion rot,float rx,float ry,bool first=false,float coverage=1){
    for(int k=0;k<16;k++){
     float a=k*Mathf.PI/8;
     int n=offset+k;
     verts[n]=center+rot*new Vector3(Mathf.Cos(a)*rx,Mathf.Sin(a)*ry,0);
     if(indices==null)continue;
     float v=.91f+.09f*Mathf.Sin(a);
-    light[n]=new Color(v,v,v,1);
+    light[n]=new Color(v,v,v,coverage);
     if(first)continue;
     int m=offset+(k+1)%16;
     indices.Add(n-16);indices.Add(m-16);indices.Add(n);
@@ -71,7 +72,7 @@ public sealed partial class Calibration {
    Vector3 p=f==4?new Vector3(side*.022f,-.005f,-.023f):new Vector3(side*(.029f-.019f*f),0,.027f-(f==3?.006f:f==2?.002f:0));
    Quaternion q=Quaternion.identity;
    float width=f==4?.012f:f==3?.0084f:.0097f;
-   g.Ring(p,q,width*1.13f,width*1.19f,true);
+   g.Ring(p,q,width*1.04f,width*1.08f,true,0);g.path[0]=p;
    for(int j=0;j<3;j++){
     float flex=g.curl+(f==3?.08f:f==0?-.06f:0);
     float bend=flex*(j==0?63:j==1?85:54);
@@ -81,13 +82,24 @@ public sealed partial class Calibration {
       Quaternion.Euler(bend,j==0?side*(1.5f-f)*4*(1-g.curl):0,0));
     float len=(j==0?.039f:j==1?.024f:.018f)*(f==3?.76f:f==2?.96f:f==1?1.08f:f==4?.93f:1);
     for(int n=1;n<=4;n++){
-     var turn=Quaternion.Slerp(q,next,Mathf.Min(1,n*.5f));
-     p+=turn*Vector3.forward*(len*.25f);
-     float w=width*(1.12f-(4*j+n)*.028f);
-     g.Ring(p,turn,w,w*1.03f);
+     p+=Quaternion.Slerp(q,next,Mathf.Min(1,n*.5f))*Vector3.forward*(len*.25f);
+     g.path[4*j+n]=p;
     }
     q=next;
    }
+   // Smooth the original grip path while pinning the fingertip and root.
+   // Transport the section along the curve to avoid sharp joint seams.
+   var frame=Quaternion.identity;
+   for(int n=1;n<=12;n++){
+    var path=g.path;
+    int lo=Mathf.Max(0,n-2),hi=Mathf.Min(12,n+2);
+    Vector3 center=n==12?p:(path[lo]+4*path[n-1]+6*path[n]+4*path[n+1]+path[hi])/16;
+    Vector3 tangent=n==12?q*Vector3.forward:path[hi]-path[lo]+2*(path[n+1]-path[n-1]);
+    frame=Quaternion.FromToRotation(frame*Vector3.forward,tangent)*frame;
+    float w=width*(1.04f-.26f*n/12);
+    g.Ring(center,frame,w,w*1.03f,false,Mathf.SmoothStep(0,1,n/(f==4?4f:2f)));
+   }
+   q=frame;
    g.Ring(p+q*Vector3.forward*width*.52f,q,width*.59f,width*.56f);
    g.Ring(p+q*Vector3.forward*width*.78f,q,0,0);
   }
@@ -263,6 +275,8 @@ public sealed partial class Calibration {
   }catch(Exception e){DisableInk(e);}
  }
 }
+
+
 
 
 

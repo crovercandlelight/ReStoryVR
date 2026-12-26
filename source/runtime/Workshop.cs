@@ -17,6 +17,8 @@ public sealed partial class Calibration{
   Hook(eq+"Shredder","ResolveDiscardableObjectStartDrag","ShredStart");
   Hook(eq+"DevicePaintingTools.DeviceCustomizationToolWorkplaceItem","OnEnable","KitReady");
   Hook(eq+"Ultrasonic.SonicBath","OnEnable","BathReady");
+  Hook(eq+"Ultrasonic.UltrasonicService","TryFitElementToSonicBath","FitOpenBath",true);
+  Hook(eq+"ClickableTrigger","OnPointerClick","AllowBathClick",true);
   const string state="Restory.Gameplay.Disassemble.StateMachine.PaintingDisassembleState";
   Hook(state,"Enter","PaintEnter");Hook(state,"Exit","PaintExit",true);
   InstallSurfacePaint();
@@ -97,9 +99,27 @@ public sealed partial class Calibration{
   }
   return d<4f;
  }
+ bool bathDispatch,priorBathA;
+ static bool ManualBath=>self&&self.ready&&self.UseHands&&!self.mouseOnly&&self.bench&&Time.frameCount-self.renderFrame<=4;
+ static bool FitOpenBath(object __instance,ref bool __result){
+  if(!ManualBath)return true;
+  var unit=MemberVR(__instance,"sonicBath") as Component;
+  if(!unit||MemberVR(unit,"sonicBathView")==null)return true;
+  // Native fitting pulls the drawer even when the player only passes over it.
+  if(Flag(MemberVR(unit,"drawer"),"IsPulled")&&!Flag(unit,"IsAnimationActive")&&Flag(ReadProp(unit,"Cover"),"IsOpen"))return true;
+  __result=false;return false;
+ }
+ static bool AllowBathClick(object __instance){
+  if(!ManualBath||self.bathDispatch||!self.bath||MemberVR(self.bath,"sonicBathView")==null)return true;
+  var controls=ReadProp(self.bath,"TriggerController");
+  return !ReferenceEquals(__instance,MemberVR(controls,"buttonTrigger"))&&!ReferenceEquals(__instance,MemberVR(controls,"bodyTrigger"));
+ }
+ bool BathOpen()=>bath&&bath.gameObject.activeInHierarchy&&MemberVR(bath,"sonicBathView")!=null&&
+   Flag(MemberVR(bath,"drawer"),"IsPulled")&&!Flag(bath,"IsAnimationActive")&&Flag(ReadProp(bath,"Cover"),"IsOpen");
+
  int trayGrip=-1;
  bool OnCover(int i){
-  if(!bench||!bath||MemberVR(bath,"sonicBathView")==null)return false;
+  if(!bench||!bath||!bath.gameObject.activeInHierarchy||MemberVR(bath,"sonicBathView")==null)return false;
   var lid=MemberVR(ReadProp(bath,"Cover"),"targetTransform") as Transform;
   if(!lid||!lid.gameObject.activeInHierarchy)return false;
   foreach(var r in lid.GetComponentsInChildren<MeshRenderer>()){
@@ -145,7 +165,7 @@ public sealed partial class Calibration{
  }
  bool PreviewWorkshop(int i){
   bool hit=WorkHit(i,out var obj,out var kind,out var d);
-  if(kind!=1&&kind!=2&&!heldByVr&&painting==null){
+  if(kind!=1&&!heldByVr&&painting==null&&bench&&BathOpen()){
    var piece=TrayPart(i);
    if(piece){LightRay(i);if(lines[i]){lines[i].SetPosition(1,piece.transform.position);lines[i].startColor=lines[i].endColor=Color.cyan;}return true;}
   }
@@ -155,6 +175,7 @@ public sealed partial class Calibration{
   return true;
  }
  void WorkshopInput(bool blocked){
+  bool tapBath=hands[1].primary&&!priorBathA;priorBathA=hands[1].primary;
   if(trayGrip>=0){
    if(blocked||!hands[trayGrip].pose||!hands[trayGrip].grip||(!ownedPart&&Time.frameCount-takeFrame>2))trayGrip=-1;
    else{hands[trayGrip].pressed=true;hands[trayGrip].grip=false;}
@@ -164,30 +185,48 @@ public sealed partial class Calibration{
    bool grab=hands[i].grip&&!lastGrip[i];lastGrip[i]=hands[i].grip;
    bool click=hands[i].pressed&&!lastPress[i];lastPress[i]=hands[i].pressed;
    if(blocked||!UseHands||mouseOnly||BillOpen||Time.frameCount-renderFrame>3||heldByVr||!hands[i].pose||painting!=null)continue;
-   if(!grab&&!click)continue;
+   if(!grab&&!click&&!(i==1&&tapBath))continue;
    if(HasHandTool&&!(i==1&&hands[1].primary))continue;
    try{
     bool hit=WorkHit(i,out var t,out int kind,out float toolDistance);
+    bool a=i==1&&tapBath;
+    if(a&&kind!=1&&(kind==2||kind==3||OnCover(i))){
+     if(kind==0&&bath){kind=3;t=MemberVR(ReadProp(bath,"TriggerController"),"bodyTrigger") as Component;}
+     consumed=Time.frameCount;pressFrame=-100;
+     if(!bath||!t||Flag(bath,"IsAnimationActive"))return;
+     try{
+      bathDispatch=true;
+      CallVR(t,"OnPointerClick");
+      Logger.LogInfo(kind==2?"VR cleaner A power":"VR cleaner A drawer");
+     }finally{bathDispatch=false;}
+     return;
+    }
     if(kind==1&&grab&&!click)continue;
     if(kind==1&&click&&!hands[i].primary){
      var loose=LooseByTool(i,toolDistance);
      if(loose){cursorHand=i;takeFrame=pressFrame=Time.frameCount;takePart=null;looseTarget=loose;mouseUntil=0;continue;}
     }
-    bool a=i==1&&hands[i].primary;
+    if(kind==1){
+     if(i!=1||!hands[i].primary||!click||!hit||!t||consumed==Time.frameCount)continue;
+     consumed=Time.frameCount;pressFrame=-100;
+     toolHand=cursorHand=i;paintHand=-1;
+     CallVR(t,"OnPointerClick",new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current));
+     return;
+    }
+    if(!bench||hands[i].primary||!BathOpen()||ownedPart||cleaning||trayGrip>=0)continue;
     bool lidGrab=grab&&(kind==3||kind==0&&OnCover(i));
-    var piece=(click||lidGrab)&&kind!=1&&kind!=2?TrayPart(i,lidGrab):null;
-    if(piece&&!a){
-     if(lidGrab){trayGrip=i;hands[i].pressed=true;hands[i].grip=false;}
-     cursorHand=i;takeFrame=pressFrame=Time.frameCount;looseTarget=null;takePart=piece;mouseUntil=0;continue;
+    var piece=TrayPart(i,lidGrab);
+    // A loose part directly under the ray takes priority over a near miss in the tray.
+    var direct=grab||piece?LooseByTool(i,piece?Vector3.Distance(piece.transform.position,rays[i].origin):Range(i)):null;
+    if(direct&&direct!=piece&&(!piece||Vector3.Distance(direct.transform.position,rays[i].origin)<Vector3.Distance(piece.transform.position,rays[i].origin))){
+     if(MemberVR(bath,"insertedElements") is System.Collections.IDictionary contents&&contents.Contains(direct))piece=direct;
+     else if(grab){piece=null;looseTarget=direct;}
+     else continue;
     }
-    if(a&&(piece||kind==3)&&bath){
-     t=MemberVR(ReadProp(bath,"TriggerController"),"buttonTrigger") as Component;hit=t;kind=2;
-    }
-    if(!hit||kind!=1&&!click||!t||consumed==Time.frameCount)continue;
-    if(kind==2&&Flag(bath,"IsAnimationActive"))continue;
-    consumed=Time.frameCount;pressFrame=-100;
-    Logger.LogInfo("VR workshop "+(kind==1?"painter":kind==3?"lid":"cleaner switch")+" hand "+i+" A="+a);
-    if(kind==1){toolHand=cursorHand=i;paintHand=-1;CallVR(t,"OnPointerClick",new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current));}else CallVR(t,"OnPointerClick");
+    if(!piece&&!(grab&&direct))continue;
+    if(grab){trayGrip=i;hands[i].pressed=true;hands[i].grip=false;}
+    cursorHand=i;takeFrame=pressFrame=Time.frameCount;takePart=piece;if(piece)looseTarget=null;mouseUntil=0;return;
+
    }catch(Exception ex){Logger.LogWarning("Workshop input "+ex);}
   }
  }
@@ -272,7 +311,15 @@ public sealed partial class Calibration{
    projection.SetValue(brush,false);
    smooth.SetValue(painter,false);
    sprayRay=rays[hand];castingPaint=true;
-   CallVR(painter,"Paint",MemberVR(mode,"disassembleToolCursor"),(Vector3)paintPixel);
+   var cursor=MemberVR(mode,"disassembleToolCursor");
+   var paint=AccessTools.Method(painter.GetType(),"Paint");
+   if(paint.GetParameters().Length==3){
+    var panel=MemberVR(mode,"deviceCustomizationPanel");
+    bool progress=panel!=null && (bool)AccessTools.Property(panel.GetType(),"HasPaintingProgress").GetValue(panel,null);
+    paint.Invoke(painter,new object[]{cursor,(Vector3)paintPixel,progress});
+   }else{
+    paint.Invoke(painter,new object[]{cursor,(Vector3)paintPixel});
+   }
   }finally{
    castingPaint=false;
    smooth.SetValue(painter,oldSmooth);
@@ -312,6 +359,8 @@ public sealed partial class Calibration{
   }catch(Exception ex){s.workFault=true;s.Logger.LogWarning("Paint input "+ex);s.EndStrokeVR();}
  }
 }
+
+
 
 
 

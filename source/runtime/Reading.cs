@@ -231,12 +231,13 @@ public sealed partial class Calibration {
   if(pauseFilter)pauseFilter.color=new Color(0,0,0,.30f);
  }
  void UpdateReading(bool blocked){
-  UpdateGuide();
+  MenuBorders();UpdateGuide();
   if(!pauseShadeError)try{ShadePause();}catch(Exception ex){pauseShadeError=true;Filter(ref pauseFilter,null);Logger.LogWarning("Pause shade "+ex);}
   if(!leverFault)try{LeverHover(blocked);}catch(Exception ex){leverFault=true;Logger.LogWarning("Lever hover "+ex);}
   if(!bookFault)try{Reading();}catch(Exception ex){bookFault=true;ReturnSheet();Logger.LogWarning("Reading panels "+ex);}
  }
 }
+
 
 
 

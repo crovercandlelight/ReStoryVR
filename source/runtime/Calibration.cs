@@ -12,7 +12,7 @@ using Mouse=UnityEngine.InputSystem.Mouse;
 using U=UnityEngine.XR.CommonUsages;
 using Device=UnityEngine.XR.InputDevice;
 
-[BepInPlugin("roger.restory.calibration","ReStory VR Calibration","0.1.7.87")]
+[BepInPlugin("roger.restory.calibration","ReStory VR Calibration","0.1.8.0")]
 [BepInProcess("Restory.exe")]
 public sealed partial class Calibration:BaseUnityPlugin {
  static Calibration self;
@@ -24,7 +24,7 @@ public sealed partial class Calibration:BaseUnityPlugin {
  readonly string[] names={"Height","Forward","Right","Pitch up","Turn right","UI size","UI distance"};
  readonly string[] units={" cm"," cm"," cm","°","°","%"," cm"};
  readonly float[] min={-150,-300,-100,-60,-180,50,30},max={150,300,100,60,180,200,500};
- readonly float[] defaults={0,0,0,0,0,125,100};
+ readonly float[] defaults={-55,85,0,0,3.960754f,144,270};
  float[] v=new float[7], before=new float[7];
  bool markers=true;
  bool pointerError,desktop,open,chord,ready,prevL,prevR;
@@ -58,7 +58,7 @@ public sealed partial class Calibration:BaseUnityPlugin {
    hooks=new Harmony("roger.restory.calibration");
    hooks.Patch(type.GetMethod("OnEndFrameRendering",any),prefix:new HarmonyMethod(typeof(Calibration),"End"));
    hooks.Patch(type.GetMethod("OnBeginFrameRendering",any),postfix:new HarmonyMethod(typeof(Calibration),"Begin"));
-   ready=true;InstallHooks();InstallActions();InstallShop();InstallContext();InstallRepair();InstallTools();InstallReading();InstallAccess();InstallPolish();InstallWorkshop();Logger.LogInfo("Calibration ready. L3 + R3 or F6.");
+   ready=true;InstallAoGuard();InstallHooks();InstallActions();InstallShop();InstallContext();InstallRepair();InstallTools();InstallReading();InstallAccess();InstallPolish();InstallWorkshop();Logger.LogInfo("Calibration ready. L3 + R3 or F6.");
   }catch(Exception e){Logger.LogError(e);enabled=false;}
  }
  void ReadUI(){v[5]=Mathf.Round(uiScale.Value*100);v[6]=Mathf.Round(uiPosition.Value.z*100);}
@@ -91,6 +91,72 @@ public sealed partial class Calibration:BaseUnityPlugin {
  Transform streetCamera;
  readonly Dictionary<Transform,Vector3> streetHomes=new Dictionary<Transform,Vector3>();
  readonly Dictionary<Transform,Vector3> streetScales=new Dictionary<Transform,Vector3>();
+ // HTrace schedules depth, motion and AO passes independently of camera post FX.
+ // Follow the feature's own early-return path: clear the AO keyword, enqueue nothing.
+ bool aoSeen;
+ void InstallAoGuard(){
+  try{
+   var type=AccessTools.TypeByName("IPGames.HTraceAO.Runtime.URP.Infrastructure.HTraceAORendererFeature");
+   if(type==null){Logger.LogInfo("HTrace absent, leaving rendering unchanged.");return;}
+   var add=AccessTools.DeclaredMethod(type,"AddRenderPasses");
+   var setup=AccessTools.DeclaredMethod(type,"SetupRenderPasses");
+   if(add==null||add.ReturnType!=typeof(void)){Logger.LogWarning("Unknown HTrace API, skipping guard.");return;}
+   hooks.Patch(add,prefix:new HarmonyMethod(typeof(Calibration),nameof(GuardAo)));
+   if(setup!=null&&setup.ReturnType==typeof(void))
+    hooks.Patch(setup,prefix:new HarmonyMethod(typeof(Calibration),nameof(GuardAoSetup)));
+   Logger.LogInfo("HTrace guard ready. Clear View enabled.");
+  }catch(Exception e){Logger.LogWarning("HTrace guard unavailable "+e);}
+ }
+ static bool GuardAoSetup(){
+  var s=self;
+  return !s||!s.ready||!s.isActiveAndEnabled||s.mainScreen||Time.frameCount-s.renderFrame>4;
+ }
+ static bool GuardAo(){
+  if(GuardAoSetup())return true;
+  Shader.DisableKeyword("_SCREEN_SPACE_OCCLUSION");
+  if(!self.aoSeen){self.aoSeen=true;self.Logger.LogInfo("VR Clear View active");}
+  return false;
+ }
+ RectTransform creditRoot,creditScroll;
+ Transform creditHome;
+ int creditIndex;
+ Vector2 creditMin,creditMax,creditOffsets,creditSize;
+ Vector3 creditScale;
+ Quaternion creditRotation;
+ bool creditFailed;
+ void ReleaseCredits(){
+  if(creditScroll&&creditHome){
+   creditScroll.SetParent(creditHome,false);creditScroll.SetSiblingIndex(creditIndex);
+   creditScroll.anchorMin=creditMin;creditScroll.anchorMax=creditMax;creditScroll.sizeDelta=creditSize;
+   creditScroll.anchoredPosition=creditOffsets;creditScroll.localScale=creditScale;creditScroll.localRotation=creditRotation;
+  }
+  creditScroll=null;creditHome=null;
+  if(creditRoot){creditRoot.gameObject.SetActive(false);Destroy(creditRoot.gameObject);}
+  creditRoot=null;
+ }
+ void ShowCreditPanel(Transform viewCamera){
+  if(!InCredits||creditFailed||!UseHands||mouseOnly)return;
+  try{
+   if(!creditRoot){
+    var scroll=Field(creditPanel,"scrollRect") as ScrollRect;
+    if(!scroll)return;
+    var rect=scroll.transform as RectTransform;
+    var size=rect.rect.size;
+    if(size.x<1||size.y<1)return;
+    creditRoot=WorldPanel("Candlelight credits",size,Mathf.Min(1.55f/size.x,.96f/size.y));
+    var black=Tile(creditRoot,0,Mathf.Max(size.x,size.y)*5);black.color=Color.black;
+    creditScroll=rect;creditHome=rect.parent;creditIndex=rect.GetSiblingIndex();
+    creditMin=rect.anchorMin;creditMax=rect.anchorMax;creditOffsets=rect.anchoredPosition;
+    creditSize=rect.sizeDelta;creditScale=rect.localScale;creditRotation=rect.localRotation;
+    rect.SetParent(creditRoot,false);rect.anchorMin=rect.anchorMax=Vector2.one*.5f;
+    rect.localScale=Vector3.one;rect.localRotation=Quaternion.identity;rect.sizeDelta=size;
+    rect.localPosition=new Vector3((rect.pivot.x-.5f)*size.x,(rect.pivot.y-.5f)*size.y,0);
+
+    Logger.LogInfo("VR credits panel "+size+" on "+viewCamera.name);
+   }
+   creditRoot.SetPositionAndRotation(viewCamera.position+viewCamera.forward*1.05f,viewCamera.rotation);
+  }catch(Exception e){creditFailed=true;ReleaseCredits();Logger.LogWarning("Credits panel "+e);}
+ }
  void RestoreStreet(){
   foreach(var pair in streetScales)if(pair.Key)pair.Key.localScale=pair.Value;
   streetScales.Clear();
@@ -109,8 +175,9 @@ public sealed partial class Calibration:BaseUnityPlugin {
     if(!streetView)return;
     
     var layers=new HashSet<Renderer>(streetView.GetComponentsInChildren<Renderer>(true));
-    var listed=Field(streetView,"renderers") as Renderer[];
-    if(listed!=null)foreach(var layer in listed)if(layer)layers.Add(layer);
+    var listed=AccessTools.Field(streetView.GetType(),"materialsInstantiators")?.GetValue(streetView) as Component[];
+    if(listed!=null)foreach(var item in listed)if(item)foreach(var rr in item.GetComponentsInChildren<Renderer>(true))layers.Add(rr);
+    
     foreach(var layer in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None)){
      var b=layer.bounds;
      if((layer is MeshRenderer||layer is SpriteRenderer)&&b.size.x>1&&b.size.y>1&&b.size.z<.5f&&b.center.z>eye.z+4&&b.center.z<eye.z+50&&Mathf.Abs(b.center.x-eye.x)<b.extents.x+20)layers.Add(layer);
@@ -162,6 +229,7 @@ public sealed partial class Calibration:BaseUnityPlugin {
   if(s.active.ContainsKey(t))return;
   s.Darken(__instance);
   var a=s.v;
+  if(s.creditScene||s.InCredits){s.ShowCreditPanel(t);return;}
   if(t.name.IndexOf("MainMenu",StringComparison.OrdinalIgnoreCase)>=0){s.CaptureUi(t);return;}
   if(s.RenderBench(t))return;
   if(s.shopOffset==Vector3.zero&&a[0]==0&&a[1]==0&&a[2]==0&&a[3]==0&&a[4]==0){s.Frame(t);s.CaptureUi(t);return;}
@@ -177,10 +245,11 @@ public sealed partial class Calibration:BaseUnityPlugin {
  static void End(Component __instance){
   var s=self;if(!s||!__instance)return;
   var t=__instance.transform;
+  
   if(s.streetCamera==t)s.RestoreStreet();s.RestoreDark();s.RestorePanel(t);s.RestoreQuad(t);
   if(s.active.TryGetValue(t,out var p)){t.SetPositionAndRotation(p.position,p.rotation);s.active.Remove(t);}
  }
- void OnDestroy(){
+ void OnDestroy(){ClearBorders();if(discSprite)Destroy(discSprite);if(disc)Destroy(disc);ReleaseCredits();
   UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering-=StartupClear;RestoreStreet();ClearSplatter();ClearMatLabels();DisposeGuide();StopCurtain();if(veil)Destroy(veil.transform.parent.gameObject);if(self!=this)return;EndStickerVR(true);RestorePalette();ClearHands();ClearPolish();SetLever(null);UnparkSheets();ReturnSheet();Filter(ref pcFilter,null);Filter(ref pauseFilter,null);RestoreDark();ShiftSpeech(null);RestoreReplies();if(binCircle)Destroy(binCircle.gameObject);if(matMarker)Destroy(matMarker.gameObject);RestoreArrow();ReleaseDock();UnbindPivot();ClearTint();CleanNote();if(ring)Destroy(ring.gameObject);
   foreach(var line in lines)if(line)Destroy(line.gameObject);if(rayMat)Destroy(rayMat);
   if(open)Close(false);
@@ -198,7 +267,7 @@ public sealed partial class Calibration:BaseUnityPlugin {
  }
  Text Label(string str,float x,float y,float w,int size,Color color){
   var l=Rect("Label",x,y,w,48).gameObject.AddComponent<Text>();l.font=font;l.text=str;l.fontSize=size;l.color=color;
-  l.alignment=TextAnchor.MiddleCenter;l.raycastTarget=false;l.horizontalOverflow=HorizontalWrapMode.Overflow;return l;
+  l.alignment=TextAnchor.MiddleCenter;l.raycastTarget=false;l.horizontalOverflow=HorizontalWrapMode.Wrap;l.resizeTextForBestFit=true;l.resizeTextMinSize=12;l.resizeTextMaxSize=size;return l;
  }
  ConfigEntry<float> distSetting,sizeSetting;
  float panelDistance=.72f,panelSize=100;
@@ -233,8 +302,8 @@ public sealed partial class Calibration:BaseUnityPlugin {
   }
   Label("Trigger to drag    /    Stick or arrows to fine-tune    /    Enter to select",0,270,830,21,Color.white);
   Label("L3 + R3 or F6 to cancel    /    Mouse stays active in game",0,304,830,19,teal);
-  mouseDot=Box(0,0,11,11,Color.white);mouseDot.gameObject.SetActive(false);
-  for(int i=0;i<2;i++)pointers[i]=Box(0,0,14,14,i==0?teal:gold);
+  mouseDot=Box(0,0,11,11,Color.white);RoundPointer(mouseDot);mouseDot.gameObject.SetActive(false);
+  for(int i=0;i<2;i++)RoundPointer(pointers[i]=Box(0,0,14,14,i==0?teal:gold));
  }
  void Draw(){
   title.text=Caption();
@@ -309,13 +378,13 @@ public sealed partial class Calibration:BaseUnityPlugin {
    if(!page&&pt.x>=-145&&pt.y>248){Changed();drag=pt.y<290?12:13;owner=id;}
    int n=Hit(pt);if(n<0)return;selected=n;
    if(n>=7||(page&&n>=4)){Select(n);return;}
-   if(pt.x>=-145){drag=n;owner=id;}
+   if(pt.x>=-145){drag=n;owner=id;if(page&&n<2){dragPitch=tuning[id,0];dragYaw=tuning[id,1];dragStartX=pt.x;dragStartValue=Value(n);}}
   }
   if(owner==id&&drag>=0&&inside){
    float value=Mathf.Clamp01((pt.x+126)/508);
    if(drag==12)panelDistance=Mathf.Lerp(.4f,2,value);
    else if(drag==13)panelSize=Mathf.Lerp(50,180,value);
-   else Slide(drag,value);
+   else if(page&&drag<2){float dx=pt.x-dragStartX;Change(drag,dragStartValue+Mathf.Sign(dx)*Mathf.Max(0,Mathf.Abs(dx)-3)*(Hi(drag)-Lo(drag))/508f);}else Slide(drag,value);
   }
  }
  void OnGUI(){
@@ -398,6 +467,15 @@ public sealed partial class Calibration:BaseUnityPlugin {
   }catch(Exception ex){worldFailed=true;desktop=true;if(root)root.gameObject.SetActive(false);Logger.LogError("VR panel unavailable, desktop fallback: "+ex);}
  }
 }
+
+
+
+
+
+
+
+
+
 
 
 

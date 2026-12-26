@@ -11,18 +11,25 @@ public sealed partial class Calibration {
  Vector3 brushCenter;
  void InstallTools(){
   try{
-   var brush=AccessTools.TypeByName("Restory.Gameplay.Equipment.CleanerBrush");
+
    var clean=AccessTools.TypeByName(Parts+"CleaningDisassembleState");
    toolTile=AccessTools.TypeByName("Restory.UI.Presenters.CleaningToolsSelectionWindow.GUI_CleaningTool");
-   foreach(var n in new[]{"ExecuteMultiRaycastCleanOperation","ExecuteSoldering","GetRayFromScreenPoint"})
-    hooks.Patch(AccessTools.Method(brush,n),transpiler:Patch("ToolRayCalls"));
-   var gd=AccessTools.TypeByName("Restory.Gameplay.GameCursor.GameCursorDetector");
-   hooks.Patch(AccessTools.Method(gd,"TryToDetect",new[]{typeof(Vector3),typeof(LayerMask),typeof(RaycastHit).MakeByRefType()}),transpiler:Patch("ToolRayCalls"));
    hooks.Patch(AccessTools.Method(clean,"Enter"),postfix:Patch("StartTools"));
    hooks.Patch(AccessTools.Method(clean,"Exit"),prefix:Patch("StopTools"));
    hooks.Patch(AccessTools.Method(clean,"OnUpdate"),prefix:Patch("ToolUpdate"),finalizer:Patch("ClearScope"));
+   Logger.LogInfo("VR tool menu ready");
+  }catch(Exception e){Logger.LogWarning("VR tool menu setup failed: "+e);}
+  try{
+   var brush=AccessTools.TypeByName("Restory.Gameplay.Equipment.CleanerBrush");
+   var hitMethod=AccessTools.Method(brush,"CollectBrushHits",new[]{typeof(Vector3)})!=null
+    ?"CollectBrushHits":"ExecuteMultiRaycastCleanOperation";
+   Logger.LogInfo("VR brush target "+hitMethod);
+   foreach(var n in new[]{hitMethod,"ExecuteSoldering","GetRayFromScreenPoint"})
+    hooks.Patch(AccessTools.Method(brush,n),transpiler:Patch("ToolRayCalls"));
+   var gd=AccessTools.TypeByName("Restory.Gameplay.GameCursor.GameCursorDetector");
+   hooks.Patch(AccessTools.Method(gd,"TryToDetect",new[]{typeof(Vector3),typeof(LayerMask),typeof(RaycastHit).MakeByRefType()}),transpiler:Patch("ToolRayCalls"));
    Logger.LogInfo("VR cleaning and solder rays ready");
-  }catch(Exception e){Logger.LogWarning("VR cleaning disabled: "+e);}
+  }catch(Exception e){Logger.LogWarning("VR brush ray setup failed: "+e);}
  }
  static IEnumerable<CodeInstruction> ToolRayCalls(IEnumerable<CodeInstruction> instructions,MethodBase __originalMethod){
   var camera=AccessTools.Method(typeof(Camera),"ScreenPointToRay",new[]{typeof(Vector3)});

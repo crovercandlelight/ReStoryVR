@@ -9,7 +9,7 @@ public sealed partial class Calibration {
  readonly ConfigEntry<float>[,] raySaved=new ConfigEntry<float>[2,4];
  ConfigEntry<bool> linkEntry;
  static readonly string[] desc={"Pitch","Yaw","Length","Thickness"};
- static readonly float[] low={-90,-45,50,1},high={90,45,500,5},factory={-30,0,400,3};
+ static readonly float[] low={-90,-45,50,1},high={90,45,500,5},factory={-36,0,403,2};
  static readonly string[] suffix={"°","°"," cm"," mm"};
  bool linked,page,mouseDown,wasVisible,gotCursor,mouseMoving;
  int edit,mouseRow=-1;
@@ -33,7 +33,13 @@ public sealed partial class Calibration {
   linkEntry.Value=linked;
   for(int h=0;h<2;h++)for(int i=0;i<4;i++)raySaved[h,i].Value=tuning[h,i];
  }
- Quaternion Adjust(int id,Quaternion pose)=>pose*Quaternion.Euler(-tuning[id,0],tuning[id,1],0);
+ // Keep the pointing basis fixed while editing its own angles.
+ float dragPitch,dragYaw,dragStartX,dragStartValue;
+ Quaternion Adjust(int id,Quaternion pose){
+  if(open&&page&&id==owner&&drag>=0&&drag<2)
+   return pose*Quaternion.Euler(-dragPitch,dragYaw,0);
+  return pose*Quaternion.Euler(-tuning[id,0],tuning[id,1],0);
+ }
  float Range(int id)=>tuning[id,2]*.01f;
  float Width(int id)=>tuning[id,3]*.001f;
  float Value(int i)=>page?tuning[edit,i]:v[i];
@@ -113,7 +119,7 @@ public sealed partial class Calibration {
   var matrix=GUI.matrix;
   try{
    GUI.matrix=Matrix4x4.TRS(new Vector3(Screen.width*.5f,Screen.height*.5f,0),Quaternion.identity,Vector3.one*UIScale);
-   GUI.Box(new UnityEngine.Rect(-430,-338,860,676),"ReStory VR   /   0.1.5.5");
+   GUI.Box(new UnityEngine.Rect(-430,-338,860,676),"ReStory VR   /   0.1.8.0");
    GUI.Box(new UnityEngine.Rect(-420,-308,840,38),Caption());
    GUI.Box(new UnityEngine.Rect(-420,-266,840,34),diag);
    for(int i=0;i<7;i++){
@@ -129,7 +135,7 @@ public sealed partial class Calibration {
     GUI.Label(new UnityEngine.Rect(-400,291,235,32),"Panel size "+Mathf.Round(panelSize)+"%");
     Bar(305,Mathf.InverseLerp(50,180,panelSize));
    }
-   if(mouseMoving)GUI.DrawTexture(new UnityEngine.Rect(mousePt.x-4,mousePt.y-4,8,8),Texture2D.whiteTexture);
+   if(mouseMoving)GUI.DrawTexture(new UnityEngine.Rect(mousePt.x-4,mousePt.y-4,8,8),PointerDisc());
   }finally{GUI.matrix=matrix;}
  }
  string Caption()=>page?"Rays   /   "+(linked?"Linked":edit==0?"Left hand":"Right hand"):"Seated calibration";
@@ -138,3 +144,11 @@ public sealed partial class Calibration {
   GUI.DrawTexture(new UnityEngine.Rect(-133+508*f,y-14,14,28),Texture2D.whiteTexture);
  }
 }
+
+
+
+
+
+
+
+
