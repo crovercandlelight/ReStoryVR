@@ -1,7 +1,7 @@
 param([Parameter(Mandatory)] [string]$Zip,[Parameter(Mandatory)] [string]$Payload)
 $ErrorActionPreference='Stop'
-if((Get-FileHash -LiteralPath $Zip).Hash -ne '65642134486A3364E3ED746EC74A46277739160D6473123A5FF3A44450E5E7AD'){throw 'Wrong guided ZIP'}
-if((Get-FileHash -LiteralPath $Payload).Hash -ne '46F346594EEE5E807F9598CB28ED5416F8145A3C3CBB0BB6E316B499A6482B7F'){throw 'Wrong update file'}
+if((Get-FileHash -LiteralPath $Zip).Hash -ne '5D4F56B4F0F8986A516504CD9866BAF3CDA4558193BE853BC89A2662AF2E5066'){throw 'Wrong guided ZIP'}
+if((Get-FileHash -LiteralPath $Payload).Hash -ne 'A682C8855BAACDAE4DBFDCF9CE5A4924DB3D3C41CCC61F11602C7B1F7A129FAE'){throw 'Wrong update file'}
 $work=New-Item -ItemType Directory -Path (Join-Path $env:TEMP ("ReStory-review-"+[guid]::NewGuid()))
 Expand-Archive -LiteralPath $Zip -DestinationPath $work.FullName -Force
 $parts=(Get-Content -LiteralPath $Payload -Raw).Split('|')
@@ -18,3 +18,8 @@ if($size -le 0 -or $offset+$size -gt $plugin.Length){throw 'Bad resource length'
 [IO.File]::WriteAllBytes("$work/Guide.png",[byte[]]$plugin[$offset..($offset+$size-1)])
 if((Get-FileHash "$work/Guide.png").Hash -ne '0A09FDCC3227E05A63CE0191C3886D79DAAC4F477116F63B7FBF4A3295BFE6F8'){throw 'Guide mismatch'}
 $work.FullName
+
+
+
+
+
